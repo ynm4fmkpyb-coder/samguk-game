@@ -34,3 +34,5 @@ sh patches/build_engine.sh && python3 build.py && python3 make_site.py
 - 62종 스프라이트에 새 8프레임 걷기 사이클(앞/뒤) 추가 (art/hq/sg-hq-wk1~6.webp, 필요할 때 로드)
 - 이동 거리 기반 발걸음(미끄러짐 제거), 상하 바운스·기울기, 부드러운 방향 전환, 앞/뒤 시점 히스테리시스
 - 숨쉬기 대기 동작, 출발/정지 가속, 병사별 걸음 위상·속도 편차
+
+- v16b: 걷기 시트 99종 전체 (art/hq/sg-hq-wk1~9.webp)
