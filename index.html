@@ -3298,19 +3298,25 @@ function hqRig(t,back,tint){const i=back?8:0,key=t+'|'+i+'|'+(tint||'');if(HQRIG
  {let l=Math.round(split),r=l;while(l>0&&A(l-1,yr)&&split-l<B*.2)l--;while(r<w-1&&A(r+1,yr)&&r-split<B*.2)r++;lx0=Math.min(lx0,l);lx1=Math.max(lx1,r);}
  lx0=Math.max(0,lx0-1);lx1=Math.min(w-1,lx1+1);if(lx1-lx0<B*.08)return HQRIG[key]=false;
  const ov=Math.round(B*.05),top=hy-ov,mk=(x0,x1,dark)=>{const c2=document.createElement('canvas');c2.width=Math.max(1,Math.ceil(x1-x0));c2.height=h-top;const q=c2.getContext('2d');q.drawImage(cv,-x0,-top);
-  if(dark){q.globalCompositeOperation='source-atop';q.fillStyle='rgba(20,14,10,.38)';q.fillRect(0,0,c2.width,c2.height);}return c2;};
+  if(dark){q.globalCompositeOperation='source-atop';q.fillStyle='rgba(20,14,10,.22)';q.fillRect(0,0,c2.width,c2.height);}return c2;};
  const up=document.createElement('canvas');up.width=w;up.height=h;const u2=up.getContext('2d');u2.drawImage(cv,0,0);u2.clearRect(lx0,hy,lx1-lx0+1,h-hy);
  const sp=Math.round(split);
  return HQRIG[key]={w,h,ax,hy,top,lx0,lx1:lx1+1,sp,up,L:mk(lx0,sp,0),R:mk(sp,lx1+1,0),Ld:mk(lx0,sp,1),Rd:mk(sp,lx1+1,1)};}
 function hqDrawWalk(c,t,back,x,y,hgt,face,al,tint,o){const R=hqRig(t,back,tint);if(!R)return false;
- const k=hgt/HQB,amp=Math.min(1,o.wa),th=o.wp*6.2832,An=(back?.42:.5)*amp,aL=An*Math.sin(th),aR=-aL,Lf=HQB*.045*amp,
-  liftL=Lf*Math.max(0,Math.cos(th)),liftR=Lf*Math.max(0,-Math.cos(th));
+ // v18: 사람 걸음 — 다리는 제자리(좌우 교차 없음), 앞뒤 보폭은 원근(세로 늘이기/줄이기)+작은 회전, 디딤발은 땅에 고정, 스윙 다리는 무릎 굽혀 들어올림
+ const k=hgt/HQB,amp=Math.min(1,o.wa),P=o.wp%1,Lh=R.h-R.hy,b=HQB*.035*amp*Math.abs(Math.sin(6.2832*P)),sd=back?-1:1;
+ const gait=ph=>{ph=((ph%1)+1)%1;let f,l=0;if(ph<.5)f=1-4*ph;else{const q=(ph-.5)*2;f=-Math.cos(q*Math.PI);l=Math.sin(q*Math.PI);}return [f*amp,l*amp];};
+ const leg=(img,x0,x1,ph,dark)=>{const [f,l]=gait(ph),px=(x0+x1)/2,lift=Lh*.13*l,reach=Lh*.06*f*sd,sy=Math.max(.6,(Lh+b-lift+reach)/Lh)*(1-.10*l);
+  c.save();c.translate(px,R.hy);c.rotate(.11*f*sd);c.scale(1+.035*f*sd,sy);c.drawImage(img,x0-px,R.top-R.hy);
+  c.restore();return f;};
  c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot*(face>0?1:-1));c.scale((face>0?-1:1)*(o.sx||1),(o.sy||1));c.globalAlpha=al==null?1:al;c.scale(k,k);c.translate(-R.ax,-R.h);
- const leg=(img,x0,x1,ang,lift)=>{const px=(x0+x1)/2;c.save();c.translate(px,R.hy-lift);c.rotate(ang);c.drawImage(img,x0-px,R.top-R.hy);c.restore();};
- // 먼 다리(앞모습: 화면 오른쪽 / 뒷모습: 왼쪽)를 먼저, 어둡게
- if(back){leg(R.Ld,R.lx0,R.sp,aL,liftL);leg(R.R,R.sp,R.lx1,aR,liftR);}else{leg(R.Rd,R.sp,R.lx1,aR,liftR);leg(R.L,R.lx0,R.sp,aL,liftL);}
- c.drawImage(R.up,0,0);
- if(o.flash>0){c.globalCompositeOperation='lighter';c.globalAlpha=(al==null?1:al)*Math.min(1,o.flash)*.7;c.drawImage(R.up,0,0);}
+ // 왼쪽 다리 위상 P, 오른쪽 다리 P+.5. 화면 앞쪽(카메라에 가까운) 다리를 나중에
+ const fL=gait(P)[0],fR=gait(P+.5)[0],zL=(back?-fL:fL)*.6+(back?.2:0),zR=(back?-fR:fR)*.6+(back?0:.2);
+ const dL=()=>leg(zL<zR?R.Ld:R.L,R.lx0,R.sp,P),dR=()=>leg(zR<zL?R.Rd:R.R,R.sp,R.lx1,P+.5);
+ if(zL<zR){dL();dR();}else{dR();dL();}
+ // 상체: 다리와 반대로 어깨가 살짝 비틀림(팔 흔들기 대신) + 약간 앞으로 기울기
+ c.save();const cx=(R.lx0+R.lx1)/2;c.translate(cx,R.hy);c.rotate((-.03*sd*Math.sin(6.2832*P)-.02)*amp);c.drawImage(R.up,-cx,-R.hy);
+ if(o.flash>0){c.globalCompositeOperation='lighter';c.globalAlpha=(al==null?1:al)*Math.min(1,o.flash)*.7;c.drawImage(R.up,-cx,-R.hy);}c.restore();
  c.restore();return true;}
 function hqIsWalkIdx(i){return i===0||i===8||i>=100||(i>=1&&i<=4)||(i>=9&&i<=12);}
 function hqDraw(c,t,i,x,y,hgt,face,al,tint,o){if(o&&o.wp!=null&&o.wa>.02&&t!=='cav'&&hqIsWalkIdx(i)&&hqDrawWalk(c,t,i===8||i>=200||(i>=9&&i<=12),x,y,hgt,face,al,tint,o))return hgt;const F=hqFr(t,i);if(!F)return false;const [fx,fy,w,h,ax]=F.f,s=F.R.sc,k=hgt/HQB;
@@ -3345,7 +3351,7 @@ function hqMot(u,x,y,now,mv,sl,hgt){const t=now/1000;let dt=u._qmt==null?0:t-u._
   if(d>1e-6){const vy=dy/d;u._qvyS=(u._qvyS||0)*.8+vy*.2;}
   u._qwa=(u._qwa||0)+((mv?1:0)-(u._qwa||0))*Math.min(1,dt*(mv?9:6));
   const tf=u.face||1;u._qfv+=Math.sign(tf-u._qfv)*Math.min(Math.abs(tf-u._qfv),dt*13);}
- const wa=u._qwa||0,p=u._qwp%1,up=Math.abs(Math.cos(6.2832*p)),br=Math.sin(t*2.3+u._qmph*6.28)*(1-wa);
+ const wa=u._qwa||0,p=u._qwp%1,up=Math.abs(Math.sin(6.2832*p)),br=Math.sin(t*2.3+u._qmph*6.28)*(1-wa);
  const fv=u._qfv,face=fv>=0?1:-1;
  return {p,walk:wa>.4,wa,bob:-hgt*.035*wa*up,rot:.035*wa,sx:Math.max(.12,Math.abs(fv))*(1-.006*br),sy:(1+.013*br)*(1-.022*wa*(1-up)),face};}
 // 위/아래 방향 전환 지연(깜빡임 방지): 위쪽으로 충분히 움직일 때만 뒷모습
@@ -3408,7 +3414,7 @@ function rbHQUnit(c,u,now,al,k){const o=poseOf(u,now),Q=hqOfUnit(u),_nf=(HQM[Q.t
  const n=u.gen?1:(!u.alive||u.hp/u.maxhp>.5?2:1),mem=n===2?[[-face*11,-7],[0,0]]:[[0,0]];
  const dim=u.stun>0&&(now/150|0)%2;let hh=0;
  for(const[ox,oy] of mem){let idx=hqIdx(o,u,now,back),wk=u.mode==='walk'&&o.j===0,mp=ox?(M0.p+.47)%1:M0.p;if(u.mode==='walk'){idx=M0.walk?hqWF(Q.t,mp,back):(back?8:0);}
-  const bb=wk?-hgt*.035*M0.wa*Math.abs(Math.cos(6.2832*mp)):0;
+  const bb=wk?-hgt*.035*M0.wa*Math.abs(Math.sin(6.2832*mp)):0;
   const x=X+(ox*(M0.face)/(face||1)+o.dx*40*face)*k,y=Y+(oy+o.dy*40)*k+bb;let rot=(o.rot||0)+(wk?M0.rot:0),a=al*(dim?.55:1);
   if(u._f14&&(u.mode==='die'||!u.alive)){const p=u.alive?(u.dp||0):1;idx=p<.22?7:14;rot=0;a*=p>.8?Math.max(.35,1-(p-.8)*3):1;}
   else if(u.mode==='die'){const p=u.dp||0;rot=-(Math.min(1,p*1.6))*1.35;a*=p>.8?Math.max(.35,1-(p-.8)*3):1;}
